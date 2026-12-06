@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>요한이네 문방구 & 유나네 베이커리 · 가게놀이</title>
+
+  <!-- 아이패드 / iOS 홈 화면 앱 아이콘 및 웹앱 설정 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="가게놀이" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23f97316'/%3E%3Ctext x='90' y='118' font-size='88' text-anchor='middle'%3E%F0%9F%A7%BA%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23f97316'/%3E%3Ctext x='90' y='118' font-size='88' text-anchor='middle'%3E%F0%9F%A7%BA%3C/text%3E%3C/svg%3E" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <style>
+    :root {
+      --font-title: 'Jua', sans-serif;
+      --font-body: 'Noto Sans KR', sans-serif;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background: linear-gradient(180deg, #FDF8F2 0%, #F7EFE5 100%);
+      min-height: 100vh;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .font-jua {
+      font-family: var(--font-title);
+    }
+
+    .item-card {
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .item-card:hover {
+      transform: translateY(-2px);
+    }
+    .item-card:active {
+      transform: scale(0.95);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.75); opacity: 0; }
+      70% { transform: scale(1.05); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .animate-shake {
+      animation: gentleShake 0.35s ease-in-out;
+    }
+
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg) scale(1); opacity: 1; }
+      100% { transform: translateY(180px) rotate(360deg) scale(0.6); opacity: 0; }
+    }
+    .confetti-piece {
+      position: absolute;
+      pointer-events: none;
+      animation: confettiFall 1.1s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="py-3 px-3 sm:py-5 sm:px-5 flex flex-col items-center justify-start">
+
+  <main class="w-full max-w-md lg:max-w-5xl mx-auto space-y-3 relative">
+
+    <!-- 1. 가게 선택 & 모드 바 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-center">
+      <nav aria-label="가게 선택" class="lg:col-span-5 bg-white/95 backdrop-blur p-1.5 rounded-2xl shadow-sm border border-stone-200/80 grid grid-cols-2 gap-1.5">
+        <button
+          id="tab-stationery"
+          type="button"
+          onclick="switchStore('stationery')"
+          class="py-2 px-3 rounded-xl font-jua text-base flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+        >
+          <span>✏️</span>
+          <span>요한이네 문방구</span>
+        </button>
+        <button
+          id="tab-bakery"
+          type="button"
+          onclick="switchStore('bakery')"
+          class="py-2 px-3 rounded-xl font-jua text-base flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+        >
+          <span>🥐</span>
+          <span>유나네 베이커리</span>
+        </button>
+      </nav>
+
+      <!-- 담기 개수 / 거스름돈 / 효과음 / 가격수정 컨트롤 -->
+      <div class="lg:col-span-7 bg-white/95 p-1.5 rounded-2xl shadow-sm border border-stone-200/80 flex flex-wrap items-center justify-between gap-1.5">
+        <div class="flex flex-wrap items-center gap-1">
+          <button
+            id="mode-2items"
+            type="button"
+            onclick="setPickCount(2)"
+            class="px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer"
+          >
+            2개 담기
+          </button>
+          <button
+            id="mode-3items"
+            type="button"
+            onclick="setPickCount(3)"
+            class="px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer"
+          >
+            3개 담기
+          </button>
+          <button
+            id="mode-change"
+            type="button"
+            onclick="toggleChangeMode()"
+            class="px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold border transition-all cursor-pointer"
+          >
+            🪙 거스름돈: OFF
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1">
+          <button
+            id="btn-sound-toggle"
+            type="button"
+            onclick="toggleSound()"
+            class="px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors cursor-pointer"
+          >
+            🔊 소리 ON
+          </button>
+          <button
+            type="button"
+            onclick="togglePriceEditor()"
+            class="px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-stone-100 hover:bg-stone-200 text-stone-700 transition-colors cursor-pointer"
+          >
+            ⚙️ 가격 수정
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 가격 직접 수정 패널 -->
+    <section id="price-editor-panel" class="hidden bg-white rounded-3xl p-4 shadow-sm border border-amber-200 space-y-3 animate-pop">
+      <div class="flex items-center justify-between">
+        <h2 class="font-jua text-base sm:text-lg text-stone-800">⚙️ 현재 가게 물건 이름·가격 수정</h2>
+        <div class="flex gap-1.5">
+          <button
+            type="button"
+            onclick="resetStorePrices()"
+            class="text-xs font-bold px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-600 cursor-pointer"
+          >
+            기본값 복원
+          </button>
+          <button
+            type="button"
+            onclick="togglePriceEditor()"
+            class="text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white cursor-pointer"
+          >
+            적용 닫기
+          </button>
+        </div>
+      </div>
+      <div id="price-editor-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+    </section>
+
+    <!-- 2. 상단 헤더 -->
+    <header id="store-header" class="rounded-3xl px-4 py-3.5 sm:px-6 sm:py-4 text-white shadow-md relative overflow-hidden transition-colors duration-300">
+      <div class="flex items-center justify-between gap-2">
+        <div class="w-12 sm:w-16"></div>
+        <div class="text-center flex-1">
+          <h1 id="store-title" class="font-jua text-xl sm:text-3xl tracking-wide flex items-center justify-center gap-2 drop-shadow-sm"></h1>
+          <p id="store-subtitle" class="text-xs sm:text-sm font-medium text-white/95 mt-0.5"></p>
+        </div>
+        <div class="bg-white/25 backdrop-blur-xs px-3 py-1 rounded-full text-xs sm:text-sm font-bold tracking-wider shrink-0 shadow-inner">
+          <span id="progress-text">1 / 5</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 3. 게임 영역 (가로 화면에서 좌우 2단 배치) -->
+    <div id="gameplay-section" class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
+
+      <!-- 좌측: 3x3 진열대 -->
+      <section class="lg:col-span-6 bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-stone-100">
+        <h2 id="shelf-instruction" class="font-jua text-base sm:text-lg text-center w-full mb-3"></h2>
+        <div id="items-grid" class="grid grid-cols-3 gap-2.5 sm:gap-3"></div>
+      </section>
+
+      <!-- 우측: 장바구니 + 계산창 -->
+      <section class="lg:col-span-6 bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-stone-100 relative overflow-hidden">
+        <div id="confetti-container" class="inset-0 pointer-events-none overflow-hidden"></div>
+
+        <div class="flex items-center justify-between mb-3">
+          <div class="w-12"></div>
+          <h2 class="font-jua text-base sm:text-lg text-stone-700 flex items-center gap-1.5">
+            <span>🧺</span>
+            <span>내 장바구니 (<span id="basket-count-label">0/2</span>)</span>
+          </h2>
+          <button
+            id="btn-clear-basket"
+            type="button"
+            onclick="clearBasket()"
+            class="text-xs font-bold text-stone-400 hover:text-stone-600 px-2 py-1 rounded-lg hover:bg-stone-100 transition-colors cursor-pointer"
+          >
+            비우기
+          </button>
+        </div>
+
+        <!-- 장바구니 슬롯 -->
+        <div id="basket-slots" class="grid grid-cols-2 gap-2.5"></div>
+
+        <!-- 목표 개수 채웠을 때 나타나는 계산 영역 -->
+        <div id="calculation-area" class="hidden mt-4 pt-4 border-t border-stone-100 animate-pop">
+          <div id="money-visual-hint" class="flex flex-wrap items-center justify-center gap-1.5 mb-3 text-xs"></div>
+
+          <div id="equation-box" class="bg-stone-50 rounded-2xl p-3 sm:p-4 border border-stone-200/80 space-y-2.5">
+            <div id="sum-equation-line" class="flex flex-wrap items-center justify-center gap-1.5 text-sm sm:text-lg font-black text-stone-800"></div>
+
+            <!-- 거스름돈 모드일 때 낸 돈 & 거스름돈 입력 -->
+            <div id="change-subbox" class="hidden pt-2.5 border-t border-dashed border-stone-200 space-y-2 text-center">
+              <div class="text-xs sm:text-sm font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl py-1.5 px-2.5 inline-block">
+                💵 낸 돈: <span id="paid-amount-text" class="font-black">5,000원</span> · 물건 합계: <span id="items-total-text" class="font-black">0원</span>
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-2 text-base sm:text-xl font-black text-stone-800">
+                <span class="font-jua text-stone-700">거스름돈 =</span>
+                <input
+                  id="change-input"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  placeholder="?"
+                  class="w-28 text-center font-black text-lg sm:text-xl py-1.5 px-2 rounded-xl border-2 bg-white focus:outline-none transition-all"
+                />
+                <span class="font-jua text-lg sm:text-xl text-stone-700">원</span>
+              </div>
+            </div>
+
+            <div id="feedback-message" class="hidden text-center text-sm font-bold py-2 px-3 rounded-xl"></div>
+
+            <div class="pt-1 flex gap-2">
+              <button
+                id="btn-check-answer"
+                type="button"
+                onclick="checkAnswer()"
+                class="w-full py-3 px-4 rounded-2xl font-jua text-lg sm:text-xl text-white shadow-sm active:scale-98 transition-all cursor-pointer"
+              >
+                계산하기 (정답 확인)
+              </button>
+              <button
+                id="btn-next-problem"
+                type="button"
+                onclick="nextProblem()"
+                class="hidden w-full py-3 px-4 rounded-2xl font-jua text-lg sm:text-xl text-white bg-emerald-500 hover:bg-emerald-600 shadow-sm active:scale-98 transition-all cursor-pointer"
+              >
+                다음 문제로 가기 👉
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 4. 완료 화면 -->
+    <section id="completion-section" class="hidden bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-stone-100 text-center space-y-5 animate-pop max-w-lg mx-auto">
+      <div class="text-5xl sm:text-6xl">🎉🏆🎉</div>
+      <div class="space-y-1.5">
+        <h2 class="font-jua text-2xl sm:text-3xl text-stone-800">오늘의 계산 놀이 완료!</h2>
+        <p class="text-sm sm:text-base text-stone-600 font-medium">5번의 계산을 모두 멋지게 해냈어요!</p>
+      </div>
+      <div class="bg-amber-50/80 border border-amber-200/70 rounded-2xl p-4 space-y-1.5">
+        <div class="text-2xl sm:text-3xl tracking-widest">⭐⭐⭐⭐⭐</div>
+        <p id="complete-badge-text" class="text-xs sm:text-sm font-bold text-amber-800">
+          화폐 계산 박사님 인증!
+        </p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
+        <button
+          id="btn-restart-same"
+          type="button"
+          onclick="restartGame()"
+          class="py-3.5 px-4 rounded-2xl font-jua text-lg text-white shadow-sm transition-transform active:scale-95 cursor-pointer"
+        >
+          🔄 한 번 더 놀이하기
+        </button>
+        <button
+          id="btn-switch-other"
+          type="button"
+          onclick="switchToOtherStore()"
+          class="py-3.5 px-4 rounded-2xl font-jua text-lg bg-stone-100 hover:bg-stone-200 text-stone-700 transition-transform active:scale-95 cursor-pointer"
+        >
+          다른 가게 놀러가기
+        </button>
+      </div>
+    </section>
+
+    <footer class="text-center text-xs text-stone-400 pt-1">
+      장바구니에 담긴 물건을 누르면 다시 뺄 수 있어요
+    </footer>
+  </main>
+
+  <script>
+    const DEFAULT_STORES = {
+      stationery: {
+        id: 'stationery',
+        name: '요한이네 문방구',
+        icon: '✏️',
+        otherName: '🥐 유나네 베이커리 가기',
+        theme: {
+          headerBg: 'bg-gradient-to-r from-sky-500 to-teal-500',
+          tabActive: 'bg-sky-500 text-white shadow-sm',
+          tabInactive: 'text-stone-500 hover:bg-sky-50',
+          instructionText: 'text-sky-700',
+          cardBg: 'bg-sky-50/75 hover:bg-sky-100/80 border-sky-100',
+          priceBadge: 'bg-white text-sky-700 border-sky-200/80',
+          slotFilled: 'border-sky-300 bg-sky-50/80',
+          inputBorder: 'border-sky-400 focus:ring-4 focus:ring-sky-200 text-sky-800',
+          primaryBtn: 'bg-sky-500 hover:bg-sky-600',
+        },
+        items: [
+          { id: 'st1', name: '지우개', price: 300, emoji: '🧼' },
+          { id: 'st2', name: '연필', price: 500, emoji: '✏️' },
+          { id: 'st3', name: '눈금자', price: 700, emoji: '📏' },
+          { id: 'st4', name: '딱풀', price: 800, emoji: '🧴' },
+          { id: 'st5', name: '수첩', price: 1000, emoji: '📒' },
+          { id: 'st6', name: '색연필', price: 1200, emoji: '🖍️' },
+          { id: 'st7', name: '가위', price: 1500, emoji: '✂️' },
+          { id: 'st8', name: '필통', price: 2000, emoji: '👝' },
+          { id: 'st9', name: '공책세트', price: 2500, emoji: '📚' },
+        ]
+      },
+      bakery: {
+        id: 'bakery',
+        name: '유나네 베이커리',
+        icon: '🥐',
+        otherName: '✏️ 요한이네 문방구 가기',
+        theme: {
+          headerBg: 'bg-gradient-to-r from-orange-500 to-rose-500',
+          tabActive: 'bg-rose-500 text-white shadow-sm',
+          tabInactive: 'text-stone-500 hover:bg-rose-50',
+          instructionText: 'text-rose-700',
+          cardBg: 'bg-orange-50/80 hover:bg-orange-100/80 border-orange-100',
+          priceBadge: 'bg-white text-rose-700 border-rose-200/80',
+          slotFilled: 'border-rose-300 bg-rose-50/80',
+          inputBorder: 'border-rose-400 focus:ring-4 focus:ring-rose-200 text-rose-800',
+          primaryBtn: 'bg-rose-500 hover:bg-rose-600',
+        },
+        items: [
+          { id: 'bk1', name: '쿠키', price: 400, emoji: '🍪' },
+          { id: 'bk2', name: '마카롱', price: 600, emoji: '🥯' },
+          { id: 'bk3', name: '식빵', price: 800, emoji: '🍞' },
+          { id: 'bk4', name: '도넛', price: 1000, emoji: '🍩' },
+          { id: 'bk5', name: '크루아상', price: 1200, emoji: '🥐' },
+          { id: 'bk6', name: '머핀', price: 1500, emoji: '🧁' },
+          { id: 'bk7', name: '샌드위치', price: 2000, emoji: '🥪' },
+          { id: 'bk8', name: '조각케이크', price: 2500, emoji: '🍰' },
+          { id: 'bk9', name: '딸기케이크', price: 3000, emoji: '🎂' },
+        ]
+      }
+    };
+
+    const storesData = JSON.parse(JSON.stringify(DEFAULT_STORES));
+
+    const state = {
+      currentStore: 'stationery',
+      pickCount: 2,
+      changeMode: false,
+      soundEnabled: true,
+      paidAmount: 5000,
+      progress: 1,
+      maxProgress: 5,
+      basket: [],
+      isSolved: false,
+      sumSolvedInChangeMode: false,
+    };
+
+    let synth = null;
+    function playSound(type) {
+      if (!state.soundEnabled) return;
+      try {
+        if (typeof Tone === 'undefined') return;
+        if (Tone.context.state !== 'running') Tone.start();
+        if (!synth) {
+          synth = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'triangle' },
+            envelope: { attack: 0.02, decay: 0.15, sustain: 0.1, release: 0.3 }
+          }).toDestination();
+          synth.volume.value = -10;
+        }
+        const now = Tone.now();
+        if (type === 'pick') synth.triggerAttackRelease('C5', '16n', now);
+        else if (type === 'remove') synth.triggerAttackRelease('G4', '16n', now);
+        else if (type === 'correct') {
+          synth.triggerAttackRelease(['C5', 'E5', 'G5'], '8n', now);
+          synth.triggerAttackRelease(['C6'], '4n', now + 0.18);
+        } else if (type === 'wrong') {
+          synth.triggerAttackRelease(['E4', 'Eb4'], '8n', now);
+        }
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      const btn = document.getElementById('btn-sound-toggle');
+      if (state.soundEnabled) {
+        btn.textContent = '🔊 소리 ON';
+        btn.className = 'px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors cursor-pointer';
+        playSound('pick');
+      } else {
+        btn.textContent = '🔇 소리 OFF';
+        btn.className = 'px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-stone-100 text-stone-500 border border-stone-200 hover:bg-stone-200 transition-colors cursor-pointer';
+      }
+    }
+
+    function formatPrice(num) {
+      return Number(num).toLocaleString('ko-KR') + '원';
+    }
+
+    function parseDigits(val) {
+      const raw = String(val || '').replace(/[^0-9]/g, '');
+      return raw ? parseInt(raw.slice(0, 6), 10) : NaN;
+    }
+
+    function formatNumberInput(el) {
+      const num = parseDigits(el.value);
+      el.value = isNaN(num) ? '' : num.toLocaleString('ko-KR');
+    }
+
+    function computePaidAmount(total) {
+      const bills = [1000, 5000, 10000, 20000];
+      for (const b of bills) {
+        if (b > total) return b;
+      }
+      return Math.ceil((total + 1000) / 5000) * 5000;
+    }
+
+    function buildMoneyHintHTML(items) {
+      return items.map((item) => {
+        const thousands = Math.floor(item.price / 1000);
+        const hundreds = Math.floor((item.price % 1000) / 100);
+        const parts = [];
+        if (thousands > 0) parts.push(`💵 1,000원×${thousands}`);
+        if (hundreds > 0) parts.push(`🪙 100원×${hundreds}`);
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-stone-100 text-stone-700 font-bold">${item.name}: ${parts.join(' ')}</span>`;
+      }).join(' ');
+    }
+
+    function switchStore(storeKey) {
+      if (!storesData[storeKey]) return;
+      state.currentStore = storeKey;
+      state.progress = 1;
+      state.basket = [];
+      state.isSolved = false;
+      state.sumSolvedInChangeMode = false;
+      renderAll();
+    }
+
+    function switchToOtherStore() {
+      switchStore(state.currentStore === 'stationery' ? 'bakery' : 'stationery');
+    }
+
+    function setPickCount(count) {
+      state.pickCount = count;
+      state.basket = [];
+      state.isSolved = false;
+      state.sumSolvedInChangeMode = false;
+      renderAll();
+    }
+
+    function toggleChangeMode() {
+      state.changeMode = !state.changeMode;
+      state.isSolved = false;
+      state.sumSolvedInChangeMode = false;
+      renderBasketAndCalc(false);
+      renderModeButtons();
+      updateHeaderSubtitle();
+    }
+
+    function togglePriceEditor() {
+      const panel = document.getElementById('price-editor-panel');
+      const isHidden = panel.classList.contains('hidden');
+      if (isHidden) {
+        renderPriceEditor();
+        panel.classList.remove('hidden');
+      } else {
+        panel.classList.add('hidden');
+      }
+    }
+
+    function renderPriceEditor() {
+      const store = storesData[state.currentStore];
+      const grid = document.getElementById('price-editor-grid');
+      grid.innerHTML = store.items.map((item, idx) => `
+        <div class="flex items-center gap-2 bg-stone-50 p-2 rounded-xl border border-stone-200/80">
+          <span class="text-xl">${item.emoji}</span>
+          <input
+            type="text"
+            value="${item.name}"
+            onchange="updateStoreItem(${idx}, 'name', this.value)"
+            class="w-24 text-xs sm:text-sm font-bold px-2 py-1 rounded-lg border border-stone-200 bg-white"
+          />
+          <input
+            type="number"
+            step="100"
+            min="100"
+            value="${item.price}"
+            onchange="updateStoreItem(${idx}, 'price', this.value)"
+            class="w-20 text-xs sm:text-sm font-black px-2 py-1 rounded-lg border border-stone-200 bg-white text-right"
+          />
+          <span class="text-xs font-bold text-stone-500">원</span>
+        </div>
+      `).join('');
+    }
+
+    function updateStoreItem(idx, field, val) {
+      const store = storesData[state.currentStore];
+      if (!store.items[idx]) return;
+      if (field === 'name') {
+        store.items[idx].name = val.trim() || DEFAULT_STORES[state.currentStore].items[idx].name;
+      } else if (field === 'price') {
+        const num = parseInt(val, 10);
+        store.items[idx].price = (!isNaN(num) && num >= 100) ? num : 100;
+      }
+      state.basket = [];
+      state.isSolved = false;
+      state.sumSolvedInChangeMode = false;
+      renderItemsGrid();
+      renderBasketAndCalc(false);
+    }
+
+    function resetStorePrices() {
+      const key = state.currentStore;
+      storesData[key].items = JSON.parse(JSON.stringify(DEFAULT_STORES[key].items));
+      state.basket = [];
+      state.isSolved = false;
+      state.sumSolvedInChangeMode = false;
+      renderPriceEditor();
+      renderAll();
+    }
+
+    function addToBasket(itemId) {
+      if (state.isSolved) return;
+      if (state.basket.length >= state.pickCount) {
+        const slots = document.querySelectorAll('#basket-slots > div');
+        slots.forEach((s) => {
+          s.classList.remove('animate-shake');
+          void s.offsetWidth;
+          s.classList.add('animate-shake');
+        });
+        return;
+      }
+      const store = storesData[state.currentStore];
+      const item = store.items.find((i) => i.id === itemId);
+      if (!item) return;
+      state.basket.push({ ...item });
+      playSound('pick');
+      renderBasketAndCalc(true);
+    }
+
+    function removeFromBasket(index) {
+      if (state.isSolved || !state.basket[index]) return;
+      state.basket.splice(index, 1);
+      state.sumSolvedInChangeMode = false;
+      playSound('remove');
+      renderBasketAndCalc(false);
+    }
+
+    function clearBasket() {
+      if (state.isSolved || state.basket.length === 0) return;
+      state.basket = [];
+      state.sumSolvedInChangeMode = false;
+      playSound('remove');
+      renderBasketAndCalc(false);
+    }
+
+    function checkAnswer() {
+      if (state.basket.length < state.pickCount || state.isSolved) return;
+
+      const sumInput = document.getElementById('sum-answer-input');
+      const feedbackEl = document.getElementById('feedback-message');
+      const equationBox = document.getElementById('equation-box');
+      const totalPrice = state.basket.reduce((acc, cur) => acc + cur.price, 0);
+
+      const userSum = parseDigits(sumInput.value);
+      if (isNaN(userSum)) {
+        feedbackEl.textContent = '물건 합계 금액을 먼저 적어 주세요! ✏️';
+        feedbackEl.className = 'text-center text-sm font-bold py-2 px-3 rounded-xl bg-amber-100 text-amber-800 block';
+        sumInput.focus();
+        return;
+      }
+
+      if (userSum !== totalPrice) {
+        playSound('wrong');
+        equationBox.classList.remove('animate-shake');
+        void equationBox.offsetWidth;
+        equationBox.classList.add('animate-shake');
+        feedbackEl.textContent = '합계가 조금 달라요! 1,000원끼리, 100원끼리 다시 더해 볼까요? 💪';
+        feedbackEl.className = 'text-center text-sm font-bold py-2 px-3 rounded-xl bg-rose-100 text-rose-700 block';
+        sumInput.focus();
+        sumInput.select();
+        return;
+      }
+
+      sumInput.disabled = true;
+      sumInput.value = totalPrice.toLocaleString('ko-KR');
+
+      if (!state.changeMode) {
+        completeCurrentProblem(`🎉 딩동댕! 정답이에요! 모두 ${formatPrice(totalPrice)}입니다!`);
+        return;
+      }
+
+      const changeSubbox = document.getElementById('change-subbox');
+      const changeInput = document.getElementById('change-input');
+      const expectedChange = state.paidAmount - totalPrice;
+
+      if (!state.sumSolvedInChangeMode) {
+        state.sumSolvedInChangeMode = true;
+        playSound('pick');
+        document.getElementById('items-total-text').textContent = formatPrice(totalPrice);
+        changeSubbox.classList.remove('hidden');
+        feedbackEl.textContent = `합계 ${formatPrice(totalPrice)} 맞았어요! ${formatPrice(state.paidAmount)}을 내면 거스름돈은 얼마일까요?`;
+        feedbackEl.className = 'text-center text-sm font-bold py-2 px-3 rounded-xl bg-sky-100 text-sky-800 block';
+        setTimeout(() => changeInput.focus(), 50);
+        return;
+      }
+
+      const userChange = parseDigits(changeInput.value);
+      if (isNaN(userChange)) {
+        feedbackEl.textContent = '거스름돈 금액을 적어 주세요! 🪙';
+        feedbackEl.className = 'text-center text-sm font-bold py-2 px-3 rounded-xl bg-amber-100 text-amber-800 block';
+        changeInput.focus();
+        return;
+      }
+
+      if (userChange === expectedChange) {
+        changeInput.disabled = true;
+        changeInput.value = expectedChange.toLocaleString('ko-KR');
+        completeCurrentProblem(`🎉 완벽해요! 합계 ${formatPrice(totalPrice)}, 거스름돈 ${formatPrice(expectedChange)} 정답!`);
+      } else {
+        playSound('wrong');
+        equationBox.classList.remove('animate-shake');
+        void equationBox.offsetWidth;
+        equationBox.classList.add('animate-shake');
+        feedbackEl.textContent = `거스름돈을 다시 계산해 볼까요? (${formatPrice(state.paidAmount)} − ${formatPrice(totalPrice)})`;
+        feedbackEl.className = 'text-center text-sm font-bold py-2 px-3 rounded-xl bg-rose-100 text-rose-700 block';
+        changeInput.focus();
+        changeInput.select();
+      }
+    }
+
+    function completeCurrentProblem(msgText) {
+      state.isSolved = true;
+      playSound('correct');
+      triggerConfetti();
+
+      const feedbackEl = document.getElementById('feedback-message');
+      feedbackEl.innerHTML = msgText;
+      feedbackEl.className = 'text-center text-sm font-bold py-2.5 px-3 rounded-xl bg-emerald-100 text-emerald-800 block animate-pop';
+
+      document.getElementById('btn-check-answer').classList.add('hidden');
+      const nextBtn = document.getElementById('btn-next-problem');
+      nextBtn.classList.remove('hidden');
+      nextBtn.textContent = state.progress >= state.maxProgress
+        ? '결과 확인하기 🏆'
+        : `다음 손님 받기 (${state.progress + 1}/${state.maxProgress}) 👉`;
+    }
+
+    function nextProblem() {
+      if (state.progress >= state.maxProgress) {
+        document.getElementById('gameplay-section').classList.add('hidden');
+        document.getElementById('completion-section').classList.remove('hidden');
+        triggerConfetti();
+        return;
+      }
+      state.progress += 1;
+      state.basket = [];
+      state.isSolved = false;
+      state.sumSolvedInChangeMode = false;
+      renderAll();
+    }
+
+    function restartGame() {
+      state.progress = 1;
+      state.basket = [];
+      state.isSolved = false;
+      state.sumSolvedInChangeMode = false;
+      renderAll();
+    }
+
+    function triggerConfetti() {
+      const container = document.getElementById('confetti-container');
+      if (!container) return;
+      container.innerHTML = '';
+      const emojis = ['🎉', '⭐', '✨', '🪙', '💵', '🎈'];
+      for (let i = 0; i < 16; i++) {
+        const span = document.createElement('span');
+        span.className = 'confetti-piece text-lg sm:text-xl';
+        span.textContent = emojis[i % emojis.length];
+        span.style.left = `${8 + Math.random() * 84}%`;
+        span.style.top = `${-10 + Math.random() * 20}px`;
+        span.style.animationDelay = `${Math.random() * 0.25}s`;
+        container.appendChild(span);
+      }
+      setTimeout(() => { if (container) container.innerHTML = ''; }, 1500);
+    }
+
+    function renderModeButtons() {
+      const m2 = document.getElementById('mode-2items');
+      const m3 = document.getElementById('mode-3items');
+      const mc = document.getElementById('mode-change');
+
+      m2.className = state.pickCount === 2
+        ? 'px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-stone-800 text-white cursor-pointer'
+        : 'px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-stone-100 text-stone-600 hover:bg-stone-200 cursor-pointer';
+
+      m3.className = state.pickCount === 3
+        ? 'px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-stone-800 text-white cursor-pointer'
+        : 'px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-stone-100 text-stone-600 hover:bg-stone-200 cursor-pointer';
+
+      mc.textContent = state.changeMode ? '🪙 거스름돈: ON' : '🪙 거스름돈: OFF';
+      mc.className = state.changeMode
+        ? 'px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 text-white border border-amber-600 cursor-pointer'
+        : 'px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-stone-600 border border-stone-200 hover:bg-stone-50 cursor-pointer';
+    }
+
+    function updateHeaderSubtitle() {
+      const modeLabel = `${state.pickCount}개 담고 계산하기`;
+      const changeLabel = state.changeMode ? ' · 거스름돈 도전' : ' · 100원/1,000원 화폐 연산';
+      document.getElementById('store-subtitle').textContent = modeLabel + changeLabel;
+    }
+
+    function renderItemsGrid() {
+      const store = storesData[state.currentStore];
+      const theme = store.theme;
+      const gridEl = document.getElementById('items-grid');
+      gridEl.innerHTML = store.items.map((item) => `
+        <button
+          type="button"
+          onclick="addToBasket('${item.id}')"
+          class="item-card rounded-2xl p-2.5 sm:p-3 border flex flex-col items-center justify-center gap-1 cursor-pointer ${theme.cardBg}"
+        >
+          <span class="text-3xl sm:text-4xl leading-none my-0.5">${item.emoji}</span>
+          <span class="font-jua text-sm sm:text-base text-stone-700 mt-0.5">${item.name}</span>
+          <span class="text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-full border shadow-2xs ${theme.priceBadge}">
+            ${formatPrice(item.price)}
+          </span>
+        </button>
+      `).join('');
+    }
+
+    function renderAll() {
+      const store = storesData[state.currentStore];
+      const theme = store.theme;
+
+      document.getElementById('gameplay-section').classList.remove('hidden');
+      document.getElementById('completion-section').classList.add('hidden');
+
+      const tabStationery = document.getElementById('tab-stationery');
+      const tabBakery = document.getElementById('tab-bakery');
+      tabStationery.className = `py-2 px-3 rounded-xl font-jua text-base flex items-center justify-center gap-1.5 transition-all cursor-pointer ${state.currentStore === 'stationery' ? storesData.stationery.theme.tabActive : storesData.stationery.theme.tabInactive}`;
+      tabBakery.className = `py-2 px-3 rounded-xl font-jua text-base flex items-center justify-center gap-1.5 transition-all cursor-pointer ${state.currentStore === 'bakery' ? storesData.bakery.theme.tabActive : storesData.bakery.theme.tabInactive}`;
+
+      renderModeButtons();
+
+      const headerEl = document.getElementById('store-header');
+      headerEl.className = `rounded-3xl px-4 py-3.5 sm:px-6 sm:py-4 text-white shadow-md relative overflow-hidden transition-colors duration-300 ${theme.headerBg}`;
+      document.getElementById('store-title').innerHTML = `<span>${store.icon}</span><span>${store.name}</span>`;
+      updateHeaderSubtitle();
+      document.getElementById('progress-text').textContent = `${state.progress} / ${state.maxProgress}`;
+
+      const instEl = document.getElementById('shelf-instruction');
+      instEl.textContent = `물건 ${state.pickCount}개를 장바구니에 담아요`;
+      instEl.className = `font-jua text-base sm:text-lg text-center w-full mb-3 ${theme.instructionText}`;
+
+      renderItemsGrid();
+
+      const restartBtn = document.getElementById('btn-restart-same');
+      restartBtn.className = `py-3.5 px-4 rounded-2xl font-jua text-lg text-white shadow-sm transition-transform active:scale-95 cursor-pointer ${theme.primaryBtn}`;
+      document.getElementById('btn-switch-other').textContent = store.otherName;
+
+      renderBasketAndCalc(false);
+    }
+
+    function renderBasketAndCalc(justAdded) {
+      const store = storesData[state.currentStore];
+      const theme = store.theme;
+      const slotsContainer = document.getElementById('basket-slots');
+      document.getElementById('basket-count-label').textContent = `${state.basket.length}/${state.pickCount}`;
+
+      slotsContainer.className = state.pickCount === 3
+        ? 'grid grid-cols-3 gap-2'
+        : 'grid grid-cols-2 gap-2.5';
+
+      let html = '';
+      for (let i = 0; i < state.pickCount; i++) {
+        const item = state.basket[i];
+        if (item) {
+          const isLatest = justAdded && i === state.basket.length - 1;
+          html += `
+            <div
+              onclick="removeFromBasket(${i})"
+              class="min-h-[82px] rounded-2xl border-2 flex flex-col items-center justify-center p-2 text-center cursor-pointer transition-all ${theme.slotFilled} ${isLatest ? 'animate-pop' : ''}"
+            >
+              <span class="text-2xl sm:text-3xl">${item.emoji}</span>
+              <div class="font-jua text-xs sm:text-sm text-stone-800 leading-tight mt-0.5">${item.name}</div>
+              <div class="text-xs font-extrabold text-stone-600">${formatPrice(item.price)}</div>
+            </div>
+          `;
+        } else {
+          html += `
+            <div class="min-h-[82px] rounded-2xl border-2 border-dashed border-stone-200 bg-stone-50/70 flex flex-col items-center justify-center p-2 text-center">
+              <span class="text-xs text-stone-400 font-medium">비어 있어요</span>
+            </div>
+          `;
+        }
+      }
+      slotsContainer.innerHTML = html;
+
+      const calcArea = document.getElementById('calculation-area');
+      const feedbackEl = document.getElementById('feedback-message');
+      const checkBtn = document.getElementById('btn-check-answer');
+      const nextBtn = document.getElementById('btn-next-problem');
+      const changeSubbox = document.getElementById('change-subbox');
+
+      if (state.basket.length === state.pickCount) {
+        calcArea.classList.remove('hidden');
+
+        const totalPrice = state.basket.reduce((acc, cur) => acc + cur.price, 0);
+        state.paidAmount = computePaidAmount(totalPrice);
+        document.getElementById('paid-amount-text').textContent = formatPrice(state.paidAmount);
+        document.getElementById('items-total-text').textContent = formatPrice(totalPrice);
+        document.getElementById('money-visual-hint').innerHTML = buildMoneyHintHTML(state.basket);
+
+        const priceSpans = state.basket
+          .map((it) => `<span class="px-2 py-1 rounded-xl bg-white shadow-2xs border border-stone-200/70">${formatPrice(it.price)}</span>`)
+          .join('<span class="text-stone-400 font-jua text-lg">+</span>');
+
+        document.getElementById('sum-equation-line').innerHTML = `
+          ${priceSpans}
+          <span class="text-stone-400 font-jua text-lg">=</span>
+          <div class="inline-flex items-center gap-1">
+            <input
+              id="sum-answer-input"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="?"
+              class="w-24 text-center font-black text-base sm:text-lg py-1 px-2 rounded-xl border-2 bg-white focus:outline-none transition-all ${theme.inputBorder}"
+            />
+            <span class="font-jua text-base sm:text-lg text-stone-700">원</span>
+          </div>
+        `;
+
+        const sumInput = document.getElementById('sum-answer-input');
+        sumInput.addEventListener('input', () => formatNumberInput(sumInput));
+        sumInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); checkAnswer(); }
+        });
+
+        const changeInput = document.getElementById('change-input');
+        changeInput.disabled = false;
+        changeInput.value = '';
+        changeInput.className = `w-28 text-center font-black text-lg sm:text-xl py-1.5 px-2 rounded-xl border-2 bg-white focus:outline-none transition-all ${theme.inputBorder}`;
+
+        if (!state.isSolved && !state.sumSolvedInChangeMode) {
+          changeSubbox.classList.add('hidden');
+          feedbackEl.classList.add('hidden');
+          checkBtn.classList.remove('hidden');
+          checkBtn.className = `w-full py-3 px-4 rounded-2xl font-jua text-lg sm:text-xl text-white shadow-sm active:scale-98 transition-all cursor-pointer ${theme.primaryBtn}`;
+          nextBtn.classList.add('hidden');
+          setTimeout(() => sumInput.focus(), 60);
+        }
+      } else {
+        calcArea.classList.add('hidden');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const changeInput = document.getElementById('change-input');
+      changeInput.addEventListener('input', () => formatNumberInput(changeInput));
+      changeInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (state.isSolved) nextProblem();
+          else checkAnswer();
+        }
+      });
+      renderAll();
+    });
+  </script>
+</body>
+</html>
